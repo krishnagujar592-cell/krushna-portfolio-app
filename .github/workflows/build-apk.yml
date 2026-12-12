@@ -1,0 +1,100 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate Android Launcher Icons from .kg logo
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 - << 'PY'
+          import os
+          from PIL import Image
+
+          src = Image.open("app/logo-source.jpg").convert("RGB")
+          bg_color = (250, 243, 232)
+
+          sizes = {
+              "mipmap-mdpi": 48,
+              "mipmap-hdpi": 72,
+              "mipmap-xhdpi": 96,
+              "mipmap-xxhdpi": 144,
+              "mipmap-xxxhdpi": 192,
+          }
+          for folder, sz in sizes.items():
+              out_dir = f"app/src/main/res/{folder}"
+              os.makedirs(out_dir, exist_ok=True)
+              resized = src.resize((sz, sz), Image.Resampling.LANCZOS)
+              resized.save(f"{out_dir}/ic_launcher.png", "PNG")
+              resized.save(f"{out_dir}/ic_launcher_round.png", "PNG")
+
+          os.makedirs("app/src/main/res/drawable-nodpi", exist_ok=True)
+          fg = Image.new("RGBA", (432, 432), (bg_color[0], bg_color[1], bg_color[2], 0))
+          inner = src.resize((280, 280), Image.Resampling.LANCZOS).convert("RGBA")
+          fg.paste(inner, ((432 - 280) // 2, (432 - 280) // 2))
+          fg.save("app/src/main/res/drawable-nodpi/ic_launcher_foreground.png", "PNG")
+          PY
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.11.1
+
+      - name: Create Release Signing Keystore & Build Signed APK
+        run: |
+          keytool -genkeypair -v \
+            -keystore release-keystore.jks \
+            -alias krushna \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass krushnaportfolio2026 \
+            -keypass krushnaportfolio2026 \
+            -dname "CN=Krushna Narayan Gujar Patil, OU=Mobile, O=Krushna Portfolio, L=Maharashtra, S=MH, C=IN"
+
+          export ANDROID_KEYSTORE_PATH="$PWD/release-keystore.jks"
+          export ANDROID_KEYSTORE_PASS="krushnaportfolio2026"
+          export ANDROID_KEY_ALIAS="krushna"
+          export ANDROID_KEY_PASS="krushnaportfolio2026"
+
+          gradle assembleRelease --no-daemon
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk dist/Krushna-Portfolio-v1.0.apk
+          ls -lh dist/Krushna-Portfolio-v1.0.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Krushna-Portfolio-v1.0
+          path: dist/Krushna-Portfolio-v1.0.apk
+
+      - name: Publish APK to GitHub Release v1.0
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view v1.0 >/dev/null 2>&1; then
+            gh release upload v1.0 dist/Krushna-Portfolio-v1.0.apk --clobber
+          else
+            gh release create v1.0 dist/Krushna-Portfolio-v1.0.apk \
+              --target "${{ github.sha }}" \
+              --title "Krushna Portfolio App v1.0" \
+              --notes "Official Android APK app for Krushna Narayan Gujar Patil Portfolio (https://krishnagujar592-cell.github.io/krushna-gujar-patil/)."
+          fi

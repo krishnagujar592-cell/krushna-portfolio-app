@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.KrushnaPortfolio" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="colorPrimary">@color/wc_accent</item>
+        <item name="colorPrimaryDark">@color/wc_accent</item>
+        <item name="colorAccent">@color/wc_accent</item>
+        <item name="android:statusBarColor">@color/wc_bg</item>
+        <item name="android:navigationBarColor">@color/wc_bg</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowBackground">@color/wc_bg</item>
+    </style>
+</resources>

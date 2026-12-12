@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="wc_bg">#FAF3E8</color>
+    <color name="wc_surface">#FFFBF5</color>
+    <color name="wc_accent">#7A492E</color>
+    <color name="wc_text">#1E1510</color>
+    <color name="wc_muted">#694E3F</color>
+    <color name="ic_launcher_background">#FAF3E8</color>
+</resources>
