@@ -5,5 +5,6 @@
     <color name="wc_accent">#7A492E</color>
     <color name="wc_text">#1E1510</color>
     <color name="wc_muted">#694E3F</color>
+    <color name="wc_scrim">#4D1E1510</color>
     <color name="ic_launcher_background">#FAF3E8</color>
 </resources>

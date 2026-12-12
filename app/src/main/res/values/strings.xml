@@ -1,8 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Krushna Portfolio</string>
+    <string name="app_short">Krushna</string>
     <string name="app_subtitle">App &amp; Web Developer</string>
     <string name="offline_title">No Internet Connection</string>
     <string name="offline_desc">Please check your mobile data or Wi-Fi and tap Retry to load Krushna Portfolio.</string>
     <string name="retry">Retry</string>
+    <string name="display_settings_title">Display &amp; Liquid Glass</string>
+    <string name="screen_size_label">Screen Size</string>
+    <string name="preset_mini">70% Mini</string>
+    <string name="preset_small">85% Small</string>
+    <string name="preset_normal">100%</string>
+    <string name="preset_large">115%</string>
+    <string name="liquid_glass_switch">iOS Liquid Glass UI</string>
+    <string name="compact_header_switch">Compact App Header</string>
+    <string name="done">Done</string>
 </resources>
