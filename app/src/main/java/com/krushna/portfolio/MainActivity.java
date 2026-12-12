@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
+import android.graphics.Color;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
@@ -25,6 +26,8 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
+import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.SeekBar;
@@ -37,23 +40,40 @@ import androidx.appcompat.widget.SwitchCompat;
 import androidx.core.content.ContextCompat;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.common.BitMatrix;
+import com.google.zxing.qrcode.QRCodeWriter;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.Calendar;
+
 public class MainActivity extends AppCompatActivity {
 
     private static final String PORTFOLIO_URL = "https://krishnagujar592-cell.github.io/krushna-gujar-patil/";
     private static final String APK_DOWNLOAD_URL = "https://github.com/krishnagujar592-cell/krushna-portfolio-app/releases/download/v1.0/Krushna-Portfolio-v1.0.apk";
+    private static final String WHATSAPP_URL = "https://wa.me/919673911067";
     private static final String SITE_HOST = "krishnagujar592-cell.github.io";
 
     private static final String PREFS_NAME = "krushna_app_prefs";
     private static final String KEY_ZOOM_PCT = "zoom_pct";
     private static final String KEY_LIQUID_GLASS = "liquid_glass";
     private static final String KEY_DARK_HUD = "dark_hud";
+    private static final String KEY_WALLPAPER = "glass_wallpaper";
     private static final String KEY_NIGHT_EYE = "night_eye";
     private static final String KEY_KEEP_AWAKE = "keep_awake";
     private static final String KEY_COMPACT_HEADER = "compact_header";
     private static final String KEY_HUD_HIDDEN = "hud_hidden";
+    private static final String KEY_CLIENT_NOTES = "client_notes_json";
 
     private static final int MIN_ZOOM_PCT = 65;
     private static final int MAX_ZOOM_PCT = 120;
+
+    private static final int BG_CREAM = 0;
+    private static final int BG_OCEAN = 1;
+    private static final int BG_SUNSET = 2;
+    private static final int BG_OBSIDIAN = 3;
 
     private WebView webView;
     private SwipeRefreshLayout swipeRefresh;
@@ -72,18 +92,22 @@ public class MainActivity extends AppCompatActivity {
     private LinearLayout offlineCard;
 
     private TextView homeAvailableBadge;
+    private TextView homeGreetingText;
     private TextView homeOwnerName;
     private TextView homeOwnerRole;
     private TextView homeHeroDesc;
     private TextView homeWaBtn;
     private TextView homeCallBtn;
     private TextView homeMailBtn;
+    private TextView homeQrBtn;
+    private TextView homeNotesBtn;
     private TextView homeTileAppsTag, homeTileAppsTitle, homeTileAppsDesc;
     private TextView homeTileEstimateTag, homeTileEstimateTitle, homeTileEstimateDesc;
     private TextView homeTileSavedTag, homeTileSavedTitle, homeTileSavedDesc;
     private TextView homeTileProjectsTag, homeTileProjectsTitle, homeTileProjectsDesc;
-    private TextView homeDisplayCardTitle, homeCustomizeBtn;
+    private TextView homeDisplayCardTitle, homeCustomizeBtn, homeBgLabel;
     private TextView homeScale75Btn, homeScale90Btn, homeNightToggleBtn, homeDarkGlassBtn;
+    private TextView homeBgCreamBtn, homeBgOceanBtn, homeBgSunsetBtn, homeBgDarkBtn;
     private TextView homeSocialTitle, homeGhBtn, homeIgBtn, homeFbBtn, homeSnapBtn;
     private TextView offlineTitleText, offlineDescText;
 
@@ -124,6 +148,21 @@ public class MainActivity extends AppCompatActivity {
     private SwitchCompat switchKeepAwake;
     private SwitchCompat switchCompactBar;
 
+    // QR Business Card Modal
+    private View qrModalOverlay;
+    private LinearLayout qrModalCard;
+    private TextView qrCardTitle, qrCardSub, qrTargetLabel;
+    private TextView qrModeSiteBtn, qrModeApkBtn, qrModeWaBtn;
+    private ImageView qrImageView;
+    private int currentQrMode = 0;
+
+    // Client Notes Modal
+    private View notesModalOverlay;
+    private LinearLayout notesModalCard;
+    private LinearLayout notesListContainer;
+    private TextView notesCardTitle, notesCardSub, notesEmptyHint;
+    private EditText noteTitleInput, noteBodyInput;
+
     private TextView[] navTabs;
     private int activeNavTabIndex = 0;
 
@@ -131,6 +170,7 @@ public class MainActivity extends AppCompatActivity {
     private int zoomPct = 90;
     private boolean liquidGlassEnabled = true;
     private boolean darkHudEnabled = false;
+    private int wallpaperMode = BG_CREAM;
     private boolean nightEyeEnabled = false;
     private boolean keepAwakeEnabled = false;
     private boolean compactWebHeader = false;
@@ -153,8 +193,11 @@ public class MainActivity extends AppCompatActivity {
         configureWebView();
         configureSwipeRefresh();
         configureHomeScreen();
+        configureQrModal();
+        configureNotesModal();
         configureControls();
         configureBackPress();
+        updateGreeting();
         syncUiState();
 
         if (savedInstanceState != null) {
@@ -168,6 +211,7 @@ public class MainActivity extends AppCompatActivity {
         zoomPct = clampZoom(prefs.getInt(KEY_ZOOM_PCT, 90));
         liquidGlassEnabled = prefs.getBoolean(KEY_LIQUID_GLASS, true);
         darkHudEnabled = prefs.getBoolean(KEY_DARK_HUD, false);
+        wallpaperMode = prefs.getInt(KEY_WALLPAPER, darkHudEnabled ? BG_OBSIDIAN : BG_CREAM);
         nightEyeEnabled = prefs.getBoolean(KEY_NIGHT_EYE, false);
         keepAwakeEnabled = prefs.getBoolean(KEY_KEEP_AWAKE, false);
         compactWebHeader = prefs.getBoolean(KEY_COMPACT_HEADER, false);
@@ -192,12 +236,15 @@ public class MainActivity extends AppCompatActivity {
         offlineCard = findViewById(R.id.offlineCard);
 
         homeAvailableBadge = findViewById(R.id.homeAvailableBadge);
+        homeGreetingText = findViewById(R.id.homeGreetingText);
         homeOwnerName = findViewById(R.id.homeOwnerName);
         homeOwnerRole = findViewById(R.id.homeOwnerRole);
         homeHeroDesc = findViewById(R.id.homeHeroDesc);
         homeWaBtn = findViewById(R.id.homeWaBtn);
         homeCallBtn = findViewById(R.id.homeCallBtn);
         homeMailBtn = findViewById(R.id.homeMailBtn);
+        homeQrBtn = findViewById(R.id.homeQrBtn);
+        homeNotesBtn = findViewById(R.id.homeNotesBtn);
 
         homeTileAppsTag = findViewById(R.id.homeTileAppsTag);
         homeTileAppsTitle = findViewById(R.id.homeTileAppsTitle);
@@ -214,10 +261,16 @@ public class MainActivity extends AppCompatActivity {
 
         homeDisplayCardTitle = findViewById(R.id.homeDisplayCardTitle);
         homeCustomizeBtn = findViewById(R.id.homeCustomizeBtn);
+        homeBgLabel = findViewById(R.id.homeBgLabel);
         homeScale75Btn = findViewById(R.id.homeScale75Btn);
         homeScale90Btn = findViewById(R.id.homeScale90Btn);
         homeNightToggleBtn = findViewById(R.id.homeNightToggleBtn);
         homeDarkGlassBtn = findViewById(R.id.homeDarkGlassBtn);
+        homeBgCreamBtn = findViewById(R.id.homeBgCreamBtn);
+        homeBgOceanBtn = findViewById(R.id.homeBgOceanBtn);
+        homeBgSunsetBtn = findViewById(R.id.homeBgSunsetBtn);
+        homeBgDarkBtn = findViewById(R.id.homeBgDarkBtn);
+
         homeSocialTitle = findViewById(R.id.homeSocialTitle);
         homeGhBtn = findViewById(R.id.homeGhBtn);
         homeIgBtn = findViewById(R.id.homeIgBtn);
@@ -263,6 +316,25 @@ public class MainActivity extends AppCompatActivity {
         switchKeepAwake = findViewById(R.id.switchKeepAwake);
         switchCompactBar = findViewById(R.id.switchCompactBar);
 
+        qrModalOverlay = findViewById(R.id.qrModalOverlay);
+        qrModalCard = findViewById(R.id.qrModalCard);
+        qrCardTitle = findViewById(R.id.qrCardTitle);
+        qrCardSub = findViewById(R.id.qrCardSub);
+        qrTargetLabel = findViewById(R.id.qrTargetLabel);
+        qrModeSiteBtn = findViewById(R.id.qrModeSiteBtn);
+        qrModeApkBtn = findViewById(R.id.qrModeApkBtn);
+        qrModeWaBtn = findViewById(R.id.qrModeWaBtn);
+        qrImageView = findViewById(R.id.qrImageView);
+
+        notesModalOverlay = findViewById(R.id.notesModalOverlay);
+        notesModalCard = findViewById(R.id.notesModalCard);
+        notesListContainer = findViewById(R.id.notesListContainer);
+        notesCardTitle = findViewById(R.id.notesCardTitle);
+        notesCardSub = findViewById(R.id.notesCardSub);
+        notesEmptyHint = findViewById(R.id.notesEmptyHint);
+        noteTitleInput = findViewById(R.id.noteTitleInput);
+        noteBodyInput = findViewById(R.id.noteBodyInput);
+
         navTabs = new TextView[] {
             findViewById(R.id.navTabHome),
             findViewById(R.id.navTabSite),
@@ -272,11 +344,26 @@ public class MainActivity extends AppCompatActivity {
         };
     }
 
+    private void updateGreeting() {
+        int hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
+        String prefix = hour < 12 ? "Good Morning" : (hour < 17 ? "Good Afternoon" : "Good Evening");
+        homeGreetingText.setText(prefix + " • Liquid Glass v1.4");
+    }
+
     private void configureHomeScreen() {
         findViewById(R.id.homeOpenSiteBtn).setOnClickListener(v -> openWebsiteSection(1, null));
-        homeWaBtn.setOnClickListener(v -> openExternalUri(Uri.parse("https://wa.me/919673911067")));
+        homeWaBtn.setOnClickListener(v -> openExternalUri(Uri.parse(WHATSAPP_URL)));
         homeCallBtn.setOnClickListener(v -> openExternalUri(Uri.parse("tel:+919373531067")));
         homeMailBtn.setOnClickListener(v -> openExternalUri(Uri.parse("mailto:krushnagujar55@gmail.com")));
+
+        homeQrBtn.setOnClickListener(v -> {
+            renderQrCode(currentQrMode);
+            qrModalOverlay.setVisibility(View.VISIBLE);
+        });
+        homeNotesBtn.setOnClickListener(v -> {
+            renderNotesList();
+            notesModalOverlay.setVisibility(View.VISIBLE);
+        });
 
         homeTileApps.setOnClickListener(v -> openWebsiteSection(2, "download-app"));
         homeTileEstimate.setOnClickListener(v -> openWebsiteSection(3, "estimator"));
@@ -294,16 +381,215 @@ public class MainActivity extends AppCompatActivity {
             prefs.edit().putBoolean(KEY_NIGHT_EYE, nightEyeEnabled).apply();
             syncUiState();
         });
-        homeDarkGlassBtn.setOnClickListener(v -> {
-            darkHudEnabled = !darkHudEnabled;
-            prefs.edit().putBoolean(KEY_DARK_HUD, darkHudEnabled).apply();
-            syncUiState();
-        });
+        homeDarkGlassBtn.setOnClickListener(v -> setWallpaperMode(darkHudEnabled ? BG_CREAM : BG_OBSIDIAN));
+
+        homeBgCreamBtn.setOnClickListener(v -> setWallpaperMode(BG_CREAM));
+        homeBgOceanBtn.setOnClickListener(v -> setWallpaperMode(BG_OCEAN));
+        homeBgSunsetBtn.setOnClickListener(v -> setWallpaperMode(BG_SUNSET));
+        homeBgDarkBtn.setOnClickListener(v -> setWallpaperMode(BG_OBSIDIAN));
 
         homeGhBtn.setOnClickListener(v -> openExternalUri(Uri.parse("https://github.com/krishnagujar592-cell")));
         homeIgBtn.setOnClickListener(v -> openExternalUri(Uri.parse("https://www.instagram.com/krushnagujarpatil_o5?jplx=MWN3bjFha2l6aTVkNw==")));
         homeFbBtn.setOnClickListener(v -> openExternalUri(Uri.parse("https://www.facebook.com/share/1EcoM761Yo/")));
         homeSnapBtn.setOnClickListener(v -> openExternalUri(Uri.parse("https://www.snapchat.com/add/krushna_o55?share_id=deBuYZGEm5U&locale=en-MM")));
+    }
+
+    private void setWallpaperMode(int mode) {
+        wallpaperMode = mode;
+        darkHudEnabled = (mode == BG_OBSIDIAN);
+        prefs.edit()
+            .putInt(KEY_WALLPAPER, wallpaperMode)
+            .putBoolean(KEY_DARK_HUD, darkHudEnabled)
+            .apply();
+        syncUiState();
+    }
+
+    private void configureQrModal() {
+        qrModalOverlay.setOnClickListener(v -> qrModalOverlay.setVisibility(View.GONE));
+        qrModalCard.setOnClickListener(v -> { /* consume inside taps */ });
+        findViewById(R.id.qrCloseBtn).setOnClickListener(v -> qrModalOverlay.setVisibility(View.GONE));
+
+        qrModeSiteBtn.setOnClickListener(v -> renderQrCode(0));
+        qrModeApkBtn.setOnClickListener(v -> renderQrCode(1));
+        qrModeWaBtn.setOnClickListener(v -> renderQrCode(2));
+
+        findViewById(R.id.qrShareBtn).setOnClickListener(v -> {
+            String target = getQrTargetUrl(currentQrMode);
+            Intent sendIntent = new Intent(Intent.ACTION_SEND);
+            sendIntent.setType("text/plain");
+            sendIntent.putExtra(Intent.EXTRA_TEXT, target);
+            startActivity(Intent.createChooser(sendIntent, "Share Link"));
+        });
+    }
+
+    private String getQrTargetUrl(int mode) {
+        if (mode == 1) return APK_DOWNLOAD_URL;
+        if (mode == 2) return WHATSAPP_URL;
+        return PORTFOLIO_URL;
+    }
+
+    private void renderQrCode(int mode) {
+        currentQrMode = mode;
+        String targetUrl = getQrTargetUrl(mode);
+        qrTargetLabel.setText(targetUrl);
+
+        int textCol = ContextCompat.getColor(this, darkHudEnabled ? R.color.wc_dark_text : R.color.wc_text);
+        int accentCol = ContextCompat.getColor(this, darkHudEnabled ? R.color.wc_dark_accent : R.color.wc_accent);
+        int idleBg = darkHudEnabled ? R.drawable.liquid_glass_dark_chip_idle : R.drawable.liquid_glass_chip_idle;
+
+        updatePresetChip(qrModeSiteBtn, mode == 0, idleBg, textCol, accentCol);
+        updatePresetChip(qrModeApkBtn, mode == 1, idleBg, textCol, accentCol);
+        updatePresetChip(qrModeWaBtn, mode == 2, idleBg, textCol, accentCol);
+
+        try {
+            BitMatrix matrix = new QRCodeWriter().encode(targetUrl, BarcodeFormat.QR_CODE, 480, 480);
+            int w = matrix.getWidth();
+            int h = matrix.getHeight();
+            int[] pixels = new int[w * h];
+            int fg = Color.rgb(30, 21, 16);
+            int bg = Color.WHITE;
+            for (int y = 0; y < h; y++) {
+                int offset = y * w;
+                for (int x = 0; x < w; x++) {
+                    pixels[offset + x] = matrix.get(x, y) ? fg : bg;
+                }
+            }
+            Bitmap bmp = Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888);
+            qrImageView.setImageBitmap(bmp);
+        } catch (Exception e) {
+            Toast.makeText(this, "Could not generate QR right now", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void configureNotesModal() {
+        notesModalOverlay.setOnClickListener(v -> notesModalOverlay.setVisibility(View.GONE));
+        notesModalCard.setOnClickListener(v -> { /* consume inside taps */ });
+        findViewById(R.id.notesCloseBtn).setOnClickListener(v -> notesModalOverlay.setVisibility(View.GONE));
+
+        findViewById(R.id.saveNoteBtn).setOnClickListener(v -> {
+            String title = noteTitleInput.getText().toString().trim();
+            String body = noteBodyInput.getText().toString().trim();
+            if (title.isEmpty() || body.isEmpty()) {
+                Toast.makeText(this, "Enter both Client Name and Notes", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            try {
+                JSONArray arr = new JSONArray(prefs.getString(KEY_CLIENT_NOTES, "[]"));
+                JSONObject item = new JSONObject();
+                item.put("id", System.currentTimeMillis());
+                item.put("title", title);
+                item.put("body", body);
+                JSONArray next = new JSONArray();
+                next.put(item);
+                for (int i = 0; i < arr.length() && i < 20; i++) {
+                    next.put(arr.get(i));
+                }
+                prefs.edit().putString(KEY_CLIENT_NOTES, next.toString()).apply();
+                noteTitleInput.setText("");
+                noteBodyInput.setText("");
+                renderNotesList();
+                Toast.makeText(this, "Note saved offline!", Toast.LENGTH_SHORT).show();
+            } catch (Exception e) {
+                Toast.makeText(this, "Could not save note", Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void renderNotesList() {
+        notesListContainer.removeAllViews();
+        int textCol = ContextCompat.getColor(this, darkHudEnabled ? R.color.wc_dark_text : R.color.wc_text);
+        int mutedCol = ContextCompat.getColor(this, darkHudEnabled ? R.color.wc_dark_muted : R.color.wc_muted);
+        int accentCol = ContextCompat.getColor(this, darkHudEnabled ? R.color.wc_dark_accent : R.color.wc_accent);
+        int idleBg = darkHudEnabled ? R.drawable.liquid_glass_dark_chip_idle : R.drawable.liquid_glass_chip_idle;
+
+        try {
+            JSONArray arr = new JSONArray(prefs.getString(KEY_CLIENT_NOTES, "[]"));
+            notesEmptyHint.setVisibility(arr.length() == 0 ? View.VISIBLE : View.GONE);
+
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject item = arr.getJSONObject(i);
+                long noteId = item.optLong("id");
+                String title = item.optString("title", "Client Note");
+                String body = item.optString("body", "");
+
+                LinearLayout row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.VERTICAL);
+                row.setBackgroundResource(idleBg);
+                row.setPadding(24, 18, 24, 18);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                );
+                lp.topMargin = 14;
+                row.setLayoutParams(lp);
+
+                TextView tView = new TextView(this);
+                tView.setText(title);
+                tView.setTextColor(textCol);
+                tView.setTextSize(13f);
+                tView.setTypeface(null, android.graphics.Typeface.BOLD);
+
+                TextView bView = new TextView(this);
+                bView.setText(body);
+                bView.setTextColor(mutedCol);
+                bView.setTextSize(12f);
+
+                LinearLayout actions = new LinearLayout(this);
+                actions.setOrientation(LinearLayout.HORIZONTAL);
+                LinearLayout.LayoutParams alp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                );
+                alp.topMargin = 12;
+                actions.setLayoutParams(alp);
+
+                TextView waAction = new TextView(this);
+                waAction.setText("Send WhatsApp");
+                waAction.setTextColor(accentCol);
+                waAction.setTextSize(11f);
+                waAction.setTypeface(null, android.graphics.Typeface.BOLD);
+                waAction.setPadding(0, 6, 28, 6);
+                waAction.setOnClickListener(v -> {
+                    String encoded = Uri.encode("Project Note — " + title + ":\n" + body);
+                    openExternalUri(Uri.parse("https://wa.me/919673911067?text=" + encoded));
+                });
+
+                TextView delAction = new TextView(this);
+                delAction.setText("Delete");
+                delAction.setTextColor(ContextCompat.getColor(this, R.color.wc_offline));
+                delAction.setTextSize(11f);
+                delAction.setTypeface(null, android.graphics.Typeface.BOLD);
+                delAction.setPadding(12, 6, 12, 6);
+                delAction.setOnClickListener(v -> deleteNoteById(noteId));
+
+                actions.addView(waAction);
+                actions.addView(delAction);
+
+                row.addView(tView);
+                row.addView(bView);
+                row.addView(actions);
+                notesListContainer.addView(row);
+            }
+        } catch (Exception e) {
+            notesEmptyHint.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private void deleteNoteById(long noteId) {
+        try {
+            JSONArray arr = new JSONArray(prefs.getString(KEY_CLIENT_NOTES, "[]"));
+            JSONArray kept = new JSONArray();
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject item = arr.getJSONObject(i);
+                if (item.optLong("id") != noteId) {
+                    kept.put(item);
+                }
+            }
+            prefs.edit().putString(KEY_CLIENT_NOTES, kept.toString()).apply();
+            renderNotesList();
+        } catch (Exception ignored) {
+            // Ignore cleanup errors
+        }
     }
 
     private void showHomeScreen() {
@@ -493,7 +779,7 @@ public class MainActivity extends AppCompatActivity {
             webView.reload();
         });
 
-        quickWaBtn.setOnClickListener(v -> openExternalUri(Uri.parse("https://wa.me/919673911067")));
+        quickWaBtn.setOnClickListener(v -> openExternalUri(Uri.parse(WHATSAPP_URL)));
         quickCallBtn.setOnClickListener(v -> openExternalUri(Uri.parse("tel:+919373531067")));
         quickMailBtn.setOnClickListener(v -> openExternalUri(Uri.parse("mailto:krushnagujar55@gmail.com")));
 
@@ -528,9 +814,7 @@ public class MainActivity extends AppCompatActivity {
 
         switchDarkHud.setOnCheckedChangeListener((buttonView, isChecked) -> {
             if (darkHudEnabled != isChecked) {
-                darkHudEnabled = isChecked;
-                prefs.edit().putBoolean(KEY_DARK_HUD, darkHudEnabled).apply();
-                syncUiState();
+                setWallpaperMode(isChecked ? BG_OBSIDIAN : BG_CREAM);
             }
         });
 
@@ -569,6 +853,7 @@ public class MainActivity extends AppCompatActivity {
         zoomPct = 90;
         liquidGlassEnabled = true;
         darkHudEnabled = false;
+        wallpaperMode = BG_CREAM;
         nightEyeEnabled = false;
         keepAwakeEnabled = false;
         compactWebHeader = false;
@@ -577,6 +862,7 @@ public class MainActivity extends AppCompatActivity {
             .putInt(KEY_ZOOM_PCT, zoomPct)
             .putBoolean(KEY_LIQUID_GLASS, true)
             .putBoolean(KEY_DARK_HUD, false)
+            .putInt(KEY_WALLPAPER, BG_CREAM)
             .putBoolean(KEY_NIGHT_EYE, false)
             .putBoolean(KEY_KEEP_AWAKE, false)
             .putBoolean(KEY_COMPACT_HEADER, false)
@@ -632,6 +918,13 @@ public class MainActivity extends AppCompatActivity {
         return Math.max(MIN_ZOOM_PCT, Math.min(MAX_ZOOM_PCT, pct));
     }
 
+    private int getWallpaperDrawable() {
+        if (wallpaperMode == BG_OCEAN) return R.drawable.liquid_glass_ocean_bg;
+        if (wallpaperMode == BG_SUNSET) return R.drawable.liquid_glass_sunset_bg;
+        if (wallpaperMode == BG_OBSIDIAN) return R.drawable.liquid_glass_dark_bg;
+        return R.drawable.liquid_glass_bg;
+    }
+
     private void syncUiState() {
         int textCol = ContextCompat.getColor(this, darkHudEnabled ? R.color.wc_dark_text : R.color.wc_text);
         int mutedCol = ContextCompat.getColor(this, darkHudEnabled ? R.color.wc_dark_muted : R.color.wc_muted);
@@ -639,7 +932,7 @@ public class MainActivity extends AppCompatActivity {
         int pillBg = darkHudEnabled ? R.drawable.liquid_glass_dark_pill : R.drawable.liquid_glass_pill;
         int cardBg = darkHudEnabled ? R.drawable.liquid_glass_dark_card : R.drawable.liquid_glass_card;
         int idleChipBg = darkHudEnabled ? R.drawable.liquid_glass_dark_chip_idle : R.drawable.liquid_glass_chip_idle;
-        int screenBg = darkHudEnabled ? R.drawable.liquid_glass_dark_bg : R.drawable.liquid_glass_bg;
+        int screenBg = getWallpaperDrawable();
 
         homeScreenOverlay.setBackgroundResource(screenBg);
         offlineOverlay.setBackgroundResource(screenBg);
@@ -652,7 +945,10 @@ public class MainActivity extends AppCompatActivity {
         homeControlsCard.setBackgroundResource(cardBg);
         homeSocialCard.setBackgroundResource(cardBg);
         offlineCard.setBackgroundResource(cardBg);
+        qrModalCard.setBackgroundResource(cardBg);
+        notesModalCard.setBackgroundResource(cardBg);
 
+        homeGreetingText.setTextColor(accentCol);
         homeOwnerName.setTextColor(textCol);
         homeOwnerRole.setTextColor(mutedCol);
         homeHeroDesc.setTextColor(mutedCol);
@@ -661,6 +957,10 @@ public class MainActivity extends AppCompatActivity {
         homeCallBtn.setTextColor(textCol);
         homeMailBtn.setBackgroundResource(idleChipBg);
         homeMailBtn.setTextColor(textCol);
+        homeQrBtn.setBackgroundResource(idleChipBg);
+        homeQrBtn.setTextColor(textCol);
+        homeNotesBtn.setBackgroundResource(idleChipBg);
+        homeNotesBtn.setTextColor(textCol);
 
         homeTileAppsTag.setTextColor(accentCol);
         homeTileAppsTitle.setTextColor(textCol);
@@ -677,10 +977,16 @@ public class MainActivity extends AppCompatActivity {
 
         homeDisplayCardTitle.setTextColor(textCol);
         homeCustomizeBtn.setTextColor(accentCol);
+        homeBgLabel.setTextColor(mutedCol);
         updatePresetChip(homeScale75Btn, zoomPct <= 80, idleChipBg, textCol, accentCol);
         updatePresetChip(homeScale90Btn, zoomPct > 80 && zoomPct <= 95, idleChipBg, textCol, accentCol);
         updatePresetChip(homeNightToggleBtn, nightEyeEnabled, idleChipBg, textCol, accentCol);
         updatePresetChip(homeDarkGlassBtn, darkHudEnabled, idleChipBg, textCol, accentCol);
+
+        updatePresetChip(homeBgCreamBtn, wallpaperMode == BG_CREAM, idleChipBg, textCol, accentCol);
+        updatePresetChip(homeBgOceanBtn, wallpaperMode == BG_OCEAN, idleChipBg, textCol, accentCol);
+        updatePresetChip(homeBgSunsetBtn, wallpaperMode == BG_SUNSET, idleChipBg, textCol, accentCol);
+        updatePresetChip(homeBgDarkBtn, wallpaperMode == BG_OBSIDIAN, idleChipBg, textCol, accentCol);
 
         homeSocialTitle.setTextColor(textCol);
         homeGhBtn.setBackgroundResource(idleChipBg);
@@ -694,6 +1000,20 @@ public class MainActivity extends AppCompatActivity {
 
         offlineTitleText.setTextColor(textCol);
         offlineDescText.setTextColor(mutedCol);
+
+        qrCardTitle.setTextColor(textCol);
+        qrCardSub.setTextColor(mutedCol);
+        qrTargetLabel.setTextColor(mutedCol);
+
+        notesCardTitle.setTextColor(textCol);
+        notesCardSub.setTextColor(mutedCol);
+        notesEmptyHint.setTextColor(mutedCol);
+        noteTitleInput.setBackgroundResource(idleChipBg);
+        noteTitleInput.setTextColor(textCol);
+        noteTitleInput.setHintTextColor(mutedCol);
+        noteBodyInput.setBackgroundResource(idleChipBg);
+        noteBodyInput.setTextColor(textCol);
+        noteBodyInput.setHintTextColor(mutedCol);
 
         topGlassBar.setBackgroundResource(pillBg);
         bottomGlassBar.setBackgroundResource(pillBg);
@@ -832,7 +1152,11 @@ public class MainActivity extends AppCompatActivity {
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
-                if (displaySheetOverlay.getVisibility() == View.VISIBLE) {
+                if (qrModalOverlay.getVisibility() == View.VISIBLE) {
+                    qrModalOverlay.setVisibility(View.GONE);
+                } else if (notesModalOverlay.getVisibility() == View.VISIBLE) {
+                    notesModalOverlay.setVisibility(View.GONE);
+                } else if (displaySheetOverlay.getVisibility() == View.VISIBLE) {
                     displaySheetOverlay.setVisibility(View.GONE);
                 } else if (!showingHomeScreen) {
                     if (webView.canGoBack()) {

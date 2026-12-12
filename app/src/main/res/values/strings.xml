@@ -19,6 +19,9 @@
     <string name="keep_awake_switch">Keep Screen On</string>
     <string name="compact_header_switch">Compact App Header</string>
     <string name="quick_contact_label">Quick Contact (1-Tap)</string>
+    <string name="qr_card_title">Digital Business Card</string>
+    <string name="notes_title">Client Notes Pad</string>
     <string name="reset_ui">Reset</string>
     <string name="done">Done</string>
+    <string name="close">Close</string>
 </resources>

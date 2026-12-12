@@ -78,6 +78,16 @@
                             android:textStyle="bold" />
 
                         <TextView
+                            android:id="@+id/homeGreetingText"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
+                            android:text="Welcome back • Portfolio App v1.4"
+                            android:textColor="@color/wc_accent"
+                            android:textSize="10sp"
+                            android:textStyle="bold" />
+
+                        <TextView
                             android:id="@+id/homeOwnerName"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
@@ -167,6 +177,46 @@
                         android:paddingTop="8dp"
                         android:paddingBottom="8dp"
                         android:text="Gmail"
+                        android:textColor="@color/wc_text"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/homeQrBtn"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginRight="6dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/liquid_glass_chip_idle"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:paddingTop="9dp"
+                        android:paddingBottom="9dp"
+                        android:text="My QR Card"
+                        android:textColor="@color/wc_text"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/homeNotesBtn"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:background="@drawable/liquid_glass_chip_idle"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:paddingTop="9dp"
+                        android:paddingBottom="9dp"
+                        android:text="Client Notes"
                         android:textColor="@color/wc_text"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -469,6 +519,90 @@
                         android:paddingTop="8dp"
                         android:paddingBottom="8dp"
                         android:text="Dark Glass"
+                        android:textColor="@color/wc_text"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/homeBgLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="Glass Wallpaper"
+                    android:textColor="@color/wc_muted"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/homeBgCreamBtn"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginRight="5dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/liquid_glass_chip_active"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:paddingTop="7dp"
+                        android:paddingBottom="7dp"
+                        android:text="Cream"
+                        android:textColor="@color/wc_accent"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/homeBgOceanBtn"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginRight="5dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/liquid_glass_chip_idle"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:paddingTop="7dp"
+                        android:paddingBottom="7dp"
+                        android:text="Ocean"
+                        android:textColor="@color/wc_text"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/homeBgSunsetBtn"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginRight="5dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/liquid_glass_chip_idle"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:paddingTop="7dp"
+                        android:paddingBottom="7dp"
+                        android:text="Sunset"
+                        android:textColor="@color/wc_text"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/homeBgDarkBtn"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:background="@drawable/liquid_glass_chip_idle"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:paddingTop="7dp"
+                        android:paddingBottom="7dp"
+                        android:text="Obsidian"
                         android:textColor="@color/wc_text"
                         android:textSize="11sp"
                         android:textStyle="bold" />
@@ -1312,5 +1446,265 @@
                 android:text="@string/retry"
                 android:textColor="#FFFFFF" />
         </LinearLayout>
+    </FrameLayout>
+
+    <!-- Digital Business Card + Offline Scannable QR Modal -->
+    <FrameLayout
+        android:id="@+id/qrModalOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/wc_scrim"
+        android:clickable="true"
+        android:focusable="true"
+        android:padding="18dp"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/qrModalCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:background="@drawable/liquid_glass_card"
+            android:clickable="true"
+            android:elevation="16dp"
+            android:focusable="true"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:padding="20dp">
+
+            <TextView
+                android:id="@+id/qrCardTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/qr_card_title"
+                android:textColor="@color/wc_text"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/qrCardSub"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Krushna Narayan Gujar Patil • 9673911067"
+                android:textColor="@color/wc_muted"
+                android:textSize="12sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/qrModeSiteBtn"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginRight="4dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/liquid_glass_chip_active"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:paddingTop="7dp"
+                    android:paddingBottom="7dp"
+                    android:text="Website QR"
+                    android:textColor="@color/wc_accent"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/qrModeApkBtn"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginRight="4dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/liquid_glass_chip_idle"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:paddingTop="7dp"
+                    android:paddingBottom="7dp"
+                    android:text="App APK QR"
+                    android:textColor="@color/wc_text"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/qrModeWaBtn"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:background="@drawable/liquid_glass_chip_idle"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:paddingTop="7dp"
+                    android:paddingBottom="7dp"
+                    android:text="WhatsApp QR"
+                    android:textColor="@color/wc_text"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <ImageView
+                android:id="@+id/qrImageView"
+                android:layout_width="210dp"
+                android:layout_height="210dp"
+                android:layout_marginTop="14dp"
+                android:background="#FFFFFF"
+                android:contentDescription="QR Code"
+                android:padding="10dp" />
+
+            <TextView
+                android:id="@+id/qrTargetLabel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:ellipsize="middle"
+                android:gravity="center"
+                android:singleLine="true"
+                android:text="https://krishnagujar592-cell.github.io/krushna-gujar-patil/"
+                android:textColor="@color/wc_muted"
+                android:textSize="11sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/qrShareBtn"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginRight="8dp"
+                    android:layout_weight="1"
+                    android:backgroundTint="#EFE4D6"
+                    android:text="Share Link"
+                    android:textColor="@color/wc_text" />
+
+                <Button
+                    android:id="@+id/qrCloseBtn"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:backgroundTint="@color/wc_accent"
+                    android:text="@string/close"
+                    android:textColor="#FFFFFF" />
+            </LinearLayout>
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- Offline Client Notes Pad Modal -->
+    <FrameLayout
+        android:id="@+id/notesModalOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/wc_scrim"
+        android:clickable="true"
+        android:focusable="true"
+        android:padding="16dp"
+        android:visibility="gone">
+
+        <ScrollView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/notesModalCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/liquid_glass_card"
+                android:clickable="true"
+                android:elevation="16dp"
+                android:focusable="true"
+                android:orientation="vertical"
+                android:padding="18dp">
+
+                <TextView
+                    android:id="@+id/notesCardTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/notes_title"
+                    android:textColor="@color/wc_text"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/notesCardSub"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Save quick client requirements &amp; project ideas offline"
+                    android:textColor="@color/wc_muted"
+                    android:textSize="12sp" />
+
+                <EditText
+                    android:id="@+id/noteTitleInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/liquid_glass_chip_idle"
+                    android:hint="Client or Project Name"
+                    android:inputType="textCapWords"
+                    android:padding="10dp"
+                    android:textColor="@color/wc_text"
+                    android:textColorHint="@color/wc_muted"
+                    android:textSize="13sp" />
+
+                <EditText
+                    android:id="@+id/noteBodyInput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/liquid_glass_chip_idle"
+                    android:gravity="top"
+                    android:hint="App/Web features, budget, timeline..."
+                    android:inputType="textMultiLine|textCapSentences"
+                    android:minLines="2"
+                    android:padding="10dp"
+                    android:textColor="@color/wc_text"
+                    android:textColorHint="@color/wc_muted"
+                    android:textSize="13sp" />
+
+                <Button
+                    android:id="@+id/saveNoteBtn"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:backgroundTint="@color/wc_accent"
+                    android:text="Save Note Offline"
+                    android:textColor="#FFFFFF" />
+
+                <TextView
+                    android:id="@+id/notesEmptyHint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:gravity="center"
+                    android:text="No saved client notes yet."
+                    android:textColor="@color/wc_muted"
+                    android:textSize="12sp" />
+
+                <LinearLayout
+                    android:id="@+id/notesListContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="vertical" />
+
+                <Button
+                    android:id="@+id/notesCloseBtn"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:backgroundTint="#EFE4D6"
+                    android:text="@string/close"
+                    android:textColor="@color/wc_text" />
+            </LinearLayout>
+        </ScrollView>
     </FrameLayout>
 </FrameLayout>
