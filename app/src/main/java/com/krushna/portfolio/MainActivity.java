@@ -2,13 +2,20 @@ package com.krushna.portfolio;
 
 import android.annotation.SuppressLint;
 import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
+import android.net.ConnectivityManager;
+import android.net.Network;
+import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Message;
 import android.view.View;
+import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.DownloadListener;
 import android.webkit.WebChromeClient;
@@ -39,6 +46,9 @@ public class MainActivity extends AppCompatActivity {
     private static final String PREFS_NAME = "krushna_app_prefs";
     private static final String KEY_ZOOM_PCT = "zoom_pct";
     private static final String KEY_LIQUID_GLASS = "liquid_glass";
+    private static final String KEY_DARK_HUD = "dark_hud";
+    private static final String KEY_NIGHT_EYE = "night_eye";
+    private static final String KEY_KEEP_AWAKE = "keep_awake";
     private static final String KEY_COMPACT_HEADER = "compact_header";
     private static final String KEY_HUD_HIDDEN = "hud_hidden";
 
@@ -48,30 +58,56 @@ public class MainActivity extends AppCompatActivity {
     private WebView webView;
     private SwipeRefreshLayout swipeRefresh;
     private ProgressBar progressBar;
+    private View nightEyeOverlay;
     private View splashOverlay;
     private View offlineOverlay;
 
     private LinearLayout topGlassBar;
     private LinearLayout bottomGlassBar;
+    private LinearLayout displaySheet;
+    private TextView topBrandTitle;
     private TextView restoreBarsPill;
     private TextView screenSizeBtn;
     private TextView glassBadgeBtn;
+    private TextView shareAppBtn;
+    private TextView hideBarsBtn;
 
     private View displaySheetOverlay;
+    private TextView sheetTitleText;
+    private TextView screenSizeLabelText;
+    private TextView netStatusBadge;
+    private TextView copySiteLinkBtn;
+    private TextView reloadPageBtn;
     private TextView zoomPctValue;
     private SeekBar zoomSeekBar;
     private TextView presetMiniBtn;
     private TextView presetSmallBtn;
     private TextView presetNormalBtn;
     private TextView presetLargeBtn;
+    private TextView labelLiquidGlass;
+    private TextView labelDarkHud;
+    private TextView labelNightEye;
+    private TextView labelKeepAwake;
+    private TextView labelCompactHeader;
+    private TextView quickContactTitle;
+    private TextView quickWaBtn;
+    private TextView quickCallBtn;
+    private TextView quickMailBtn;
     private SwitchCompat switchLiquidGlass;
+    private SwitchCompat switchDarkHud;
+    private SwitchCompat switchNightEye;
+    private SwitchCompat switchKeepAwake;
     private SwitchCompat switchCompactBar;
 
     private TextView[] navTabs;
+    private int activeNavTabIndex = 0;
 
     private SharedPreferences prefs;
     private int zoomPct = 90;
     private boolean liquidGlassEnabled = true;
+    private boolean darkHudEnabled = false;
+    private boolean nightEyeEnabled = false;
+    private boolean keepAwakeEnabled = false;
     private boolean compactWebHeader = false;
     private boolean hudHidden = false;
 
@@ -85,10 +121,7 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
 
         prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
-        zoomPct = clampZoom(prefs.getInt(KEY_ZOOM_PCT, 90));
-        liquidGlassEnabled = prefs.getBoolean(KEY_LIQUID_GLASS, true);
-        compactWebHeader = prefs.getBoolean(KEY_COMPACT_HEADER, false);
-        hudHidden = prefs.getBoolean(KEY_HUD_HIDDEN, false);
+        loadPreferences();
 
         bindViews();
         configureWebView();
@@ -106,27 +139,59 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private void loadPreferences() {
+        zoomPct = clampZoom(prefs.getInt(KEY_ZOOM_PCT, 90));
+        liquidGlassEnabled = prefs.getBoolean(KEY_LIQUID_GLASS, true);
+        darkHudEnabled = prefs.getBoolean(KEY_DARK_HUD, false);
+        nightEyeEnabled = prefs.getBoolean(KEY_NIGHT_EYE, false);
+        keepAwakeEnabled = prefs.getBoolean(KEY_KEEP_AWAKE, false);
+        compactWebHeader = prefs.getBoolean(KEY_COMPACT_HEADER, false);
+        hudHidden = prefs.getBoolean(KEY_HUD_HIDDEN, false);
+    }
+
     private void bindViews() {
         webView = findViewById(R.id.webView);
         swipeRefresh = findViewById(R.id.swipeRefresh);
         progressBar = findViewById(R.id.progressBar);
+        nightEyeOverlay = findViewById(R.id.nightEyeOverlay);
         splashOverlay = findViewById(R.id.splashOverlay);
         offlineOverlay = findViewById(R.id.offlineOverlay);
 
         topGlassBar = findViewById(R.id.topGlassBar);
         bottomGlassBar = findViewById(R.id.bottomGlassBar);
+        displaySheet = findViewById(R.id.displaySheet);
+        topBrandTitle = findViewById(R.id.topBrandTitle);
         restoreBarsPill = findViewById(R.id.restoreBarsPill);
         screenSizeBtn = findViewById(R.id.screenSizeBtn);
         glassBadgeBtn = findViewById(R.id.glassBadgeBtn);
+        shareAppBtn = findViewById(R.id.shareAppBtn);
+        hideBarsBtn = findViewById(R.id.hideBarsBtn);
 
         displaySheetOverlay = findViewById(R.id.displaySheetOverlay);
+        sheetTitleText = findViewById(R.id.sheetTitleText);
+        screenSizeLabelText = findViewById(R.id.screenSizeLabelText);
+        netStatusBadge = findViewById(R.id.netStatusBadge);
+        copySiteLinkBtn = findViewById(R.id.copySiteLinkBtn);
+        reloadPageBtn = findViewById(R.id.reloadPageBtn);
         zoomPctValue = findViewById(R.id.zoomPctValue);
         zoomSeekBar = findViewById(R.id.zoomSeekBar);
         presetMiniBtn = findViewById(R.id.presetMiniBtn);
         presetSmallBtn = findViewById(R.id.presetSmallBtn);
         presetNormalBtn = findViewById(R.id.presetNormalBtn);
         presetLargeBtn = findViewById(R.id.presetLargeBtn);
+        labelLiquidGlass = findViewById(R.id.labelLiquidGlass);
+        labelDarkHud = findViewById(R.id.labelDarkHud);
+        labelNightEye = findViewById(R.id.labelNightEye);
+        labelKeepAwake = findViewById(R.id.labelKeepAwake);
+        labelCompactHeader = findViewById(R.id.labelCompactHeader);
+        quickContactTitle = findViewById(R.id.quickContactTitle);
+        quickWaBtn = findViewById(R.id.quickWaBtn);
+        quickCallBtn = findViewById(R.id.quickCallBtn);
+        quickMailBtn = findViewById(R.id.quickMailBtn);
         switchLiquidGlass = findViewById(R.id.switchLiquidGlass);
+        switchDarkHud = findViewById(R.id.switchDarkHud);
+        switchNightEye = findViewById(R.id.switchNightEye);
+        switchKeepAwake = findViewById(R.id.switchKeepAwake);
         switchCompactBar = findViewById(R.id.switchCompactBar);
 
         navTabs = new TextView[] {
@@ -167,12 +232,14 @@ public class MainActivity extends AppCompatActivity {
             public void onPageStarted(WebView view, String url, Bitmap favicon) {
                 hadMainFrameError = false;
                 progressBar.setVisibility(View.VISIBLE);
+                updateNetworkBadge();
             }
 
             @Override
             public void onPageFinished(WebView view, String url) {
                 progressBar.setVisibility(View.GONE);
                 swipeRefresh.setRefreshing(false);
+                updateNetworkBadge();
                 if (!hadMainFrameError) {
                     offlineOverlay.setVisibility(View.GONE);
                     applyWebUiEnhancements();
@@ -191,6 +258,7 @@ public class MainActivity extends AppCompatActivity {
                     swipeRefresh.setRefreshing(false);
                     splashOverlay.setVisibility(View.GONE);
                     offlineOverlay.setVisibility(View.VISIBLE);
+                    updateNetworkBadge();
                 }
             }
         });
@@ -246,7 +314,10 @@ public class MainActivity extends AppCompatActivity {
             webView.loadUrl(PORTFOLIO_URL);
         });
 
-        screenSizeBtn.setOnClickListener(v -> displaySheetOverlay.setVisibility(View.VISIBLE));
+        screenSizeBtn.setOnClickListener(v -> {
+            updateNetworkBadge();
+            displaySheetOverlay.setVisibility(View.VISIBLE);
+        });
 
         glassBadgeBtn.setOnClickListener(v -> {
             liquidGlassEnabled = !liquidGlassEnabled;
@@ -256,10 +327,8 @@ public class MainActivity extends AppCompatActivity {
             Toast.makeText(this, liquidGlassEnabled ? "iOS Liquid Glass UI ON" : "Classic UI ON", Toast.LENGTH_SHORT).show();
         });
 
-        TextView shareAppBtn = findViewById(R.id.shareAppBtn);
         shareAppBtn.setOnClickListener(v -> sharePortfolio());
 
-        TextView hideBarsBtn = findViewById(R.id.hideBarsBtn);
         hideBarsBtn.setOnClickListener(v -> {
             hudHidden = true;
             prefs.edit().putBoolean(KEY_HUD_HIDDEN, true).apply();
@@ -275,8 +344,20 @@ public class MainActivity extends AppCompatActivity {
         });
 
         displaySheetOverlay.setOnClickListener(v -> displaySheetOverlay.setVisibility(View.GONE));
-        findViewById(R.id.displaySheet).setOnClickListener(v -> { /* consume inside taps */ });
+        displaySheet.setOnClickListener(v -> { /* consume inside taps */ });
         findViewById(R.id.closeSheetBtn).setOnClickListener(v -> displaySheetOverlay.setVisibility(View.GONE));
+        findViewById(R.id.resetUiBtn).setOnClickListener(v -> resetDefaults());
+
+        copySiteLinkBtn.setOnClickListener(v -> copyWebsiteLink());
+        reloadPageBtn.setOnClickListener(v -> {
+            displaySheetOverlay.setVisibility(View.GONE);
+            hadMainFrameError = false;
+            webView.reload();
+        });
+
+        quickWaBtn.setOnClickListener(v -> openExternalUri(Uri.parse("https://wa.me/919673911067")));
+        quickCallBtn.setOnClickListener(v -> openExternalUri(Uri.parse("tel:+919373531067")));
+        quickMailBtn.setOnClickListener(v -> openExternalUri(Uri.parse("mailto:krushnagujar55@gmail.com")));
 
         zoomSeekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
@@ -307,6 +388,30 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
+        switchDarkHud.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (darkHudEnabled != isChecked) {
+                darkHudEnabled = isChecked;
+                prefs.edit().putBoolean(KEY_DARK_HUD, darkHudEnabled).apply();
+                syncUiState();
+            }
+        });
+
+        switchNightEye.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (nightEyeEnabled != isChecked) {
+                nightEyeEnabled = isChecked;
+                prefs.edit().putBoolean(KEY_NIGHT_EYE, nightEyeEnabled).apply();
+                syncUiState();
+            }
+        });
+
+        switchKeepAwake.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (keepAwakeEnabled != isChecked) {
+                keepAwakeEnabled = isChecked;
+                prefs.edit().putBoolean(KEY_KEEP_AWAKE, keepAwakeEnabled).apply();
+                syncUiState();
+            }
+        });
+
         switchCompactBar.setOnCheckedChangeListener((buttonView, isChecked) -> {
             if (compactWebHeader != isChecked) {
                 compactWebHeader = isChecked;
@@ -322,9 +427,55 @@ public class MainActivity extends AppCompatActivity {
         wireBottomNav(4, "contact");
     }
 
+    private void resetDefaults() {
+        zoomPct = 90;
+        liquidGlassEnabled = true;
+        darkHudEnabled = false;
+        nightEyeEnabled = false;
+        keepAwakeEnabled = false;
+        compactWebHeader = false;
+        hudHidden = false;
+        prefs.edit()
+            .putInt(KEY_ZOOM_PCT, zoomPct)
+            .putBoolean(KEY_LIQUID_GLASS, true)
+            .putBoolean(KEY_DARK_HUD, false)
+            .putBoolean(KEY_NIGHT_EYE, false)
+            .putBoolean(KEY_KEEP_AWAKE, false)
+            .putBoolean(KEY_COMPACT_HEADER, false)
+            .putBoolean(KEY_HUD_HIDDEN, false)
+            .apply();
+        syncUiState();
+        applyWebUiEnhancements();
+        Toast.makeText(this, "App UI reset to defaults", Toast.LENGTH_SHORT).show();
+    }
+
+    private void copyWebsiteLink() {
+        ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        if (clipboard != null) {
+            clipboard.setPrimaryClip(ClipData.newPlainText("Krushna Portfolio", PORTFOLIO_URL));
+            Toast.makeText(this, "Website link copied!", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void updateNetworkBadge() {
+        boolean online = isNetworkAvailable();
+        netStatusBadge.setText(online ? "● Online" : "● Offline");
+        netStatusBadge.setTextColor(ContextCompat.getColor(this, online ? R.color.wc_online : R.color.wc_offline));
+    }
+
+    private boolean isNetworkAvailable() {
+        ConnectivityManager cm = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (cm == null) return false;
+        Network network = cm.getActiveNetwork();
+        if (network == null) return false;
+        NetworkCapabilities caps = cm.getNetworkCapabilities(network);
+        return caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
+    }
+
     private void wireBottomNav(int index, String sectionId) {
         navTabs[index].setOnClickListener(v -> {
-            setActiveTab(index);
+            activeNavTabIndex = index;
+            syncNavTabs();
             if (sectionId == null) {
                 webView.evaluateJavascript("window.scrollTo({ top: 0, behavior: 'smooth' });", null);
             } else {
@@ -334,12 +485,13 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
-    private void setActiveTab(int activeIdx) {
-        int accent = ContextCompat.getColor(this, R.color.wc_accent);
-        int text = ContextCompat.getColor(this, R.color.wc_text);
+    private void syncNavTabs() {
+        int accent = ContextCompat.getColor(this, darkHudEnabled ? R.color.wc_dark_accent : R.color.wc_accent);
+        int text = ContextCompat.getColor(this, darkHudEnabled ? R.color.wc_dark_text : R.color.wc_text);
+        int idleRes = darkHudEnabled ? R.drawable.liquid_glass_dark_chip_idle : R.drawable.liquid_glass_chip_idle;
         for (int i = 0; i < navTabs.length; i++) {
-            boolean active = (i == activeIdx);
-            navTabs[i].setBackgroundResource(active ? R.drawable.liquid_glass_chip_active : R.drawable.liquid_glass_chip_idle);
+            boolean active = (i == activeNavTabIndex);
+            navTabs[i].setBackgroundResource(active ? R.drawable.liquid_glass_chip_active : idleRes);
             navTabs[i].setTextColor(active ? accent : text);
         }
     }
@@ -356,34 +508,84 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void syncUiState() {
-        screenSizeBtn.setText("Aa " + zoomPct + "%");
+        int textCol = ContextCompat.getColor(this, darkHudEnabled ? R.color.wc_dark_text : R.color.wc_text);
+        int mutedCol = ContextCompat.getColor(this, darkHudEnabled ? R.color.wc_dark_muted : R.color.wc_muted);
+        int accentCol = ContextCompat.getColor(this, darkHudEnabled ? R.color.wc_dark_accent : R.color.wc_accent);
+        int pillBg = darkHudEnabled ? R.drawable.liquid_glass_dark_pill : R.drawable.liquid_glass_pill;
+        int cardBg = darkHudEnabled ? R.drawable.liquid_glass_dark_card : R.drawable.liquid_glass_card;
+        int idleChipBg = darkHudEnabled ? R.drawable.liquid_glass_dark_chip_idle : R.drawable.liquid_glass_chip_idle;
+
+        topGlassBar.setBackgroundResource(pillBg);
+        bottomGlassBar.setBackgroundResource(pillBg);
+        restoreBarsPill.setBackgroundResource(pillBg);
+        displaySheet.setBackgroundResource(cardBg);
+
+        topBrandTitle.setTextColor(textCol);
+        shareAppBtn.setBackgroundResource(idleChipBg);
+        shareAppBtn.setTextColor(textCol);
+        hideBarsBtn.setBackgroundResource(idleChipBg);
+        hideBarsBtn.setTextColor(mutedCol);
+        restoreBarsPill.setTextColor(accentCol);
+
+        sheetTitleText.setTextColor(textCol);
+        screenSizeLabelText.setTextColor(mutedCol);
+        zoomPctValue.setTextColor(accentCol);
+        labelLiquidGlass.setTextColor(textCol);
+        labelDarkHud.setTextColor(textCol);
+        labelNightEye.setTextColor(textCol);
+        labelKeepAwake.setTextColor(textCol);
+        labelCompactHeader.setTextColor(textCol);
+        quickContactTitle.setTextColor(mutedCol);
+
+        copySiteLinkBtn.setBackgroundResource(idleChipBg);
+        copySiteLinkBtn.setTextColor(textCol);
+        reloadPageBtn.setBackgroundResource(idleChipBg);
+        reloadPageBtn.setTextColor(textCol);
+        netStatusBadge.setBackgroundResource(idleChipBg);
+        quickWaBtn.setTextColor(accentCol);
+        quickCallBtn.setBackgroundResource(idleChipBg);
+        quickCallBtn.setTextColor(textCol);
+        quickMailBtn.setBackgroundResource(idleChipBg);
+        quickMailBtn.setTextColor(textCol);
+
+        screenSizeBtn.setText("Aa " + zoomPct + "% ⚙");
+        screenSizeBtn.setTextColor(accentCol);
         zoomPctValue.setText(zoomPct + "%");
         zoomSeekBar.setProgress(zoomPct - MIN_ZOOM_PCT);
 
         glassBadgeBtn.setText(liquidGlassEnabled ? "Glass ON" : "Glass OFF");
-        glassBadgeBtn.setBackgroundResource(liquidGlassEnabled ? R.drawable.liquid_glass_chip_active : R.drawable.liquid_glass_chip_idle);
-        glassBadgeBtn.setTextColor(ContextCompat.getColor(this, liquidGlassEnabled ? R.color.wc_accent : R.color.wc_muted));
+        glassBadgeBtn.setBackgroundResource(liquidGlassEnabled ? R.drawable.liquid_glass_chip_active : idleChipBg);
+        glassBadgeBtn.setTextColor(liquidGlassEnabled ? accentCol : mutedCol);
 
-        if (switchLiquidGlass.isChecked() != liquidGlassEnabled) {
-            switchLiquidGlass.setChecked(liquidGlassEnabled);
-        }
-        if (switchCompactBar.isChecked() != compactWebHeader) {
-            switchCompactBar.setChecked(compactWebHeader);
-        }
+        if (switchLiquidGlass.isChecked() != liquidGlassEnabled) switchLiquidGlass.setChecked(liquidGlassEnabled);
+        if (switchDarkHud.isChecked() != darkHudEnabled) switchDarkHud.setChecked(darkHudEnabled);
+        if (switchNightEye.isChecked() != nightEyeEnabled) switchNightEye.setChecked(nightEyeEnabled);
+        if (switchKeepAwake.isChecked() != keepAwakeEnabled) switchKeepAwake.setChecked(keepAwakeEnabled);
+        if (switchCompactBar.isChecked() != compactWebHeader) switchCompactBar.setChecked(compactWebHeader);
 
-        updatePresetChip(presetMiniBtn, zoomPct <= 75);
-        updatePresetChip(presetSmallBtn, zoomPct > 75 && zoomPct <= 92);
-        updatePresetChip(presetNormalBtn, zoomPct > 92 && zoomPct <= 107);
-        updatePresetChip(presetLargeBtn, zoomPct > 107);
+        updatePresetChip(presetMiniBtn, zoomPct <= 75, idleChipBg, textCol, accentCol);
+        updatePresetChip(presetSmallBtn, zoomPct > 75 && zoomPct <= 92, idleChipBg, textCol, accentCol);
+        updatePresetChip(presetNormalBtn, zoomPct > 92 && zoomPct <= 107, idleChipBg, textCol, accentCol);
+        updatePresetChip(presetLargeBtn, zoomPct > 107, idleChipBg, textCol, accentCol);
+
+        syncNavTabs();
+        updateNetworkBadge();
+
+        nightEyeOverlay.setVisibility(nightEyeEnabled ? View.VISIBLE : View.GONE);
+        if (keepAwakeEnabled) {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        } else {
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        }
 
         topGlassBar.setVisibility(hudHidden ? View.GONE : View.VISIBLE);
         bottomGlassBar.setVisibility(hudHidden ? View.GONE : View.VISIBLE);
         restoreBarsPill.setVisibility(hudHidden ? View.VISIBLE : View.GONE);
     }
 
-    private void updatePresetChip(TextView chip, boolean active) {
-        chip.setBackgroundResource(active ? R.drawable.liquid_glass_chip_active : R.drawable.liquid_glass_chip_idle);
-        chip.setTextColor(ContextCompat.getColor(this, active ? R.color.wc_accent : R.color.wc_text));
+    private void updatePresetChip(TextView chip, boolean active, int idleBg, int textCol, int accentCol) {
+        chip.setBackgroundResource(active ? R.drawable.liquid_glass_chip_active : idleBg);
+        chip.setTextColor(active ? accentCol : textCol);
     }
 
     private void applyWebUiEnhancements() {
