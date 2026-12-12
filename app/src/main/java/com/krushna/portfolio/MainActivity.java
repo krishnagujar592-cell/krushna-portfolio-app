@@ -59,8 +59,33 @@ public class MainActivity extends AppCompatActivity {
     private SwipeRefreshLayout swipeRefresh;
     private ProgressBar progressBar;
     private View nightEyeOverlay;
-    private View splashOverlay;
+    private View homeScreenOverlay;
     private View offlineOverlay;
+
+    private LinearLayout homeHeroCard;
+    private LinearLayout homeTileApps;
+    private LinearLayout homeTileEstimate;
+    private LinearLayout homeTileSaved;
+    private LinearLayout homeTileProjects;
+    private LinearLayout homeControlsCard;
+    private LinearLayout homeSocialCard;
+    private LinearLayout offlineCard;
+
+    private TextView homeAvailableBadge;
+    private TextView homeOwnerName;
+    private TextView homeOwnerRole;
+    private TextView homeHeroDesc;
+    private TextView homeWaBtn;
+    private TextView homeCallBtn;
+    private TextView homeMailBtn;
+    private TextView homeTileAppsTag, homeTileAppsTitle, homeTileAppsDesc;
+    private TextView homeTileEstimateTag, homeTileEstimateTitle, homeTileEstimateDesc;
+    private TextView homeTileSavedTag, homeTileSavedTitle, homeTileSavedDesc;
+    private TextView homeTileProjectsTag, homeTileProjectsTitle, homeTileProjectsDesc;
+    private TextView homeDisplayCardTitle, homeCustomizeBtn;
+    private TextView homeScale75Btn, homeScale90Btn, homeNightToggleBtn, homeDarkGlassBtn;
+    private TextView homeSocialTitle, homeGhBtn, homeIgBtn, homeFbBtn, homeSnapBtn;
+    private TextView offlineTitleText, offlineDescText;
 
     private LinearLayout topGlassBar;
     private LinearLayout bottomGlassBar;
@@ -110,9 +135,10 @@ public class MainActivity extends AppCompatActivity {
     private boolean keepAwakeEnabled = false;
     private boolean compactWebHeader = false;
     private boolean hudHidden = false;
+    private boolean showingHomeScreen = true;
 
-    private boolean firstLoadComplete = false;
     private boolean hadMainFrameError = false;
+    private String pendingScrollSectionId = null;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -126,14 +152,13 @@ public class MainActivity extends AppCompatActivity {
         bindViews();
         configureWebView();
         configureSwipeRefresh();
+        configureHomeScreen();
         configureControls();
         configureBackPress();
         syncUiState();
 
         if (savedInstanceState != null) {
             webView.restoreState(savedInstanceState);
-            splashOverlay.setVisibility(View.GONE);
-            firstLoadComplete = true;
         } else {
             webView.loadUrl(PORTFOLIO_URL);
         }
@@ -154,8 +179,52 @@ public class MainActivity extends AppCompatActivity {
         swipeRefresh = findViewById(R.id.swipeRefresh);
         progressBar = findViewById(R.id.progressBar);
         nightEyeOverlay = findViewById(R.id.nightEyeOverlay);
-        splashOverlay = findViewById(R.id.splashOverlay);
+        homeScreenOverlay = findViewById(R.id.homeScreenOverlay);
         offlineOverlay = findViewById(R.id.offlineOverlay);
+
+        homeHeroCard = findViewById(R.id.homeHeroCard);
+        homeTileApps = findViewById(R.id.homeTileApps);
+        homeTileEstimate = findViewById(R.id.homeTileEstimate);
+        homeTileSaved = findViewById(R.id.homeTileSaved);
+        homeTileProjects = findViewById(R.id.homeTileProjects);
+        homeControlsCard = findViewById(R.id.homeControlsCard);
+        homeSocialCard = findViewById(R.id.homeSocialCard);
+        offlineCard = findViewById(R.id.offlineCard);
+
+        homeAvailableBadge = findViewById(R.id.homeAvailableBadge);
+        homeOwnerName = findViewById(R.id.homeOwnerName);
+        homeOwnerRole = findViewById(R.id.homeOwnerRole);
+        homeHeroDesc = findViewById(R.id.homeHeroDesc);
+        homeWaBtn = findViewById(R.id.homeWaBtn);
+        homeCallBtn = findViewById(R.id.homeCallBtn);
+        homeMailBtn = findViewById(R.id.homeMailBtn);
+
+        homeTileAppsTag = findViewById(R.id.homeTileAppsTag);
+        homeTileAppsTitle = findViewById(R.id.homeTileAppsTitle);
+        homeTileAppsDesc = findViewById(R.id.homeTileAppsDesc);
+        homeTileEstimateTag = findViewById(R.id.homeTileEstimateTag);
+        homeTileEstimateTitle = findViewById(R.id.homeTileEstimateTitle);
+        homeTileEstimateDesc = findViewById(R.id.homeTileEstimateDesc);
+        homeTileSavedTag = findViewById(R.id.homeTileSavedTag);
+        homeTileSavedTitle = findViewById(R.id.homeTileSavedTitle);
+        homeTileSavedDesc = findViewById(R.id.homeTileSavedDesc);
+        homeTileProjectsTag = findViewById(R.id.homeTileProjectsTag);
+        homeTileProjectsTitle = findViewById(R.id.homeTileProjectsTitle);
+        homeTileProjectsDesc = findViewById(R.id.homeTileProjectsDesc);
+
+        homeDisplayCardTitle = findViewById(R.id.homeDisplayCardTitle);
+        homeCustomizeBtn = findViewById(R.id.homeCustomizeBtn);
+        homeScale75Btn = findViewById(R.id.homeScale75Btn);
+        homeScale90Btn = findViewById(R.id.homeScale90Btn);
+        homeNightToggleBtn = findViewById(R.id.homeNightToggleBtn);
+        homeDarkGlassBtn = findViewById(R.id.homeDarkGlassBtn);
+        homeSocialTitle = findViewById(R.id.homeSocialTitle);
+        homeGhBtn = findViewById(R.id.homeGhBtn);
+        homeIgBtn = findViewById(R.id.homeIgBtn);
+        homeFbBtn = findViewById(R.id.homeFbBtn);
+        homeSnapBtn = findViewById(R.id.homeSnapBtn);
+        offlineTitleText = findViewById(R.id.offlineTitleText);
+        offlineDescText = findViewById(R.id.offlineDescText);
 
         topGlassBar = findViewById(R.id.topGlassBar);
         bottomGlassBar = findViewById(R.id.bottomGlassBar);
@@ -196,11 +265,77 @@ public class MainActivity extends AppCompatActivity {
 
         navTabs = new TextView[] {
             findViewById(R.id.navTabHome),
+            findViewById(R.id.navTabSite),
             findViewById(R.id.navTabApps),
-            findViewById(R.id.navTabProjects),
             findViewById(R.id.navTabSaved),
             findViewById(R.id.navTabContact)
         };
+    }
+
+    private void configureHomeScreen() {
+        findViewById(R.id.homeOpenSiteBtn).setOnClickListener(v -> openWebsiteSection(1, null));
+        homeWaBtn.setOnClickListener(v -> openExternalUri(Uri.parse("https://wa.me/919673911067")));
+        homeCallBtn.setOnClickListener(v -> openExternalUri(Uri.parse("tel:+919373531067")));
+        homeMailBtn.setOnClickListener(v -> openExternalUri(Uri.parse("mailto:krushnagujar55@gmail.com")));
+
+        homeTileApps.setOnClickListener(v -> openWebsiteSection(2, "download-app"));
+        homeTileEstimate.setOnClickListener(v -> openWebsiteSection(3, "estimator"));
+        homeTileSaved.setOnClickListener(v -> openWebsiteSection(1, "my-workspace"));
+        homeTileProjects.setOnClickListener(v -> openWebsiteSection(1, "projects"));
+
+        homeCustomizeBtn.setOnClickListener(v -> {
+            updateNetworkBadge();
+            displaySheetOverlay.setVisibility(View.VISIBLE);
+        });
+        homeScale75Btn.setOnClickListener(v -> updateZoom(75));
+        homeScale90Btn.setOnClickListener(v -> updateZoom(90));
+        homeNightToggleBtn.setOnClickListener(v -> {
+            nightEyeEnabled = !nightEyeEnabled;
+            prefs.edit().putBoolean(KEY_NIGHT_EYE, nightEyeEnabled).apply();
+            syncUiState();
+        });
+        homeDarkGlassBtn.setOnClickListener(v -> {
+            darkHudEnabled = !darkHudEnabled;
+            prefs.edit().putBoolean(KEY_DARK_HUD, darkHudEnabled).apply();
+            syncUiState();
+        });
+
+        homeGhBtn.setOnClickListener(v -> openExternalUri(Uri.parse("https://github.com/krishnagujar592-cell")));
+        homeIgBtn.setOnClickListener(v -> openExternalUri(Uri.parse("https://www.instagram.com/krushnagujarpatil_o5?jplx=MWN3bjFha2l6aTVkNw==")));
+        homeFbBtn.setOnClickListener(v -> openExternalUri(Uri.parse("https://www.facebook.com/share/1EcoM761Yo/")));
+        homeSnapBtn.setOnClickListener(v -> openExternalUri(Uri.parse("https://www.snapchat.com/add/krushna_o55?share_id=deBuYZGEm5U&locale=en-MM")));
+    }
+
+    private void showHomeScreen() {
+        showingHomeScreen = true;
+        activeNavTabIndex = 0;
+        homeScreenOverlay.setVisibility(View.VISIBLE);
+        offlineOverlay.setVisibility(View.GONE);
+        syncNavTabs();
+    }
+
+    private void openWebsiteSection(int tabIndex, String sectionId) {
+        showingHomeScreen = false;
+        activeNavTabIndex = tabIndex;
+        homeScreenOverlay.setVisibility(View.GONE);
+        syncNavTabs();
+
+        if (hadMainFrameError) {
+            offlineOverlay.setVisibility(View.VISIBLE);
+            pendingScrollSectionId = sectionId;
+            return;
+        }
+        offlineOverlay.setVisibility(View.GONE);
+        if (sectionId == null) {
+            webView.evaluateJavascript("window.scrollTo({ top: 0, behavior: 'smooth' });", null);
+        } else {
+            scrollToWebSection(sectionId);
+        }
+    }
+
+    private void scrollToWebSection(String sectionId) {
+        String js = "var el = document.getElementById('" + sectionId + "'); if (el) { el.scrollIntoView({ behavior: 'smooth' }); }";
+        webView.evaluateJavascript(js, null);
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -231,7 +366,9 @@ public class MainActivity extends AppCompatActivity {
             @Override
             public void onPageStarted(WebView view, String url, Bitmap favicon) {
                 hadMainFrameError = false;
-                progressBar.setVisibility(View.VISIBLE);
+                if (!showingHomeScreen) {
+                    progressBar.setVisibility(View.VISIBLE);
+                }
                 updateNetworkBadge();
             }
 
@@ -243,10 +380,10 @@ public class MainActivity extends AppCompatActivity {
                 if (!hadMainFrameError) {
                     offlineOverlay.setVisibility(View.GONE);
                     applyWebUiEnhancements();
-                }
-                if (!firstLoadComplete) {
-                    firstLoadComplete = true;
-                    splashOverlay.setVisibility(View.GONE);
+                    if (!showingHomeScreen && pendingScrollSectionId != null) {
+                        scrollToWebSection(pendingScrollSectionId);
+                        pendingScrollSectionId = null;
+                    }
                 }
             }
 
@@ -256,8 +393,9 @@ public class MainActivity extends AppCompatActivity {
                     hadMainFrameError = true;
                     progressBar.setVisibility(View.GONE);
                     swipeRefresh.setRefreshing(false);
-                    splashOverlay.setVisibility(View.GONE);
-                    offlineOverlay.setVisibility(View.VISIBLE);
+                    if (!showingHomeScreen) {
+                        offlineOverlay.setVisibility(View.VISIBLE);
+                    }
                     updateNetworkBadge();
                 }
             }
@@ -266,7 +404,7 @@ public class MainActivity extends AppCompatActivity {
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onProgressChanged(WebView view, int newProgress) {
-                if (newProgress < 100) {
+                if (!showingHomeScreen && newProgress < 100) {
                     progressBar.setVisibility(View.VISIBLE);
                     progressBar.setProgress(newProgress);
                 } else {
@@ -420,11 +558,11 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        wireBottomNav(0, null);
-        wireBottomNav(1, "download-app");
-        wireBottomNav(2, "projects");
-        wireBottomNav(3, "my-workspace");
-        wireBottomNav(4, "contact");
+        navTabs[0].setOnClickListener(v -> showHomeScreen());
+        navTabs[1].setOnClickListener(v -> openWebsiteSection(1, null));
+        navTabs[2].setOnClickListener(v -> openWebsiteSection(2, "download-app"));
+        navTabs[3].setOnClickListener(v -> openWebsiteSection(3, "estimator"));
+        navTabs[4].setOnClickListener(v -> openWebsiteSection(4, "contact"));
     }
 
     private void resetDefaults() {
@@ -472,19 +610,6 @@ public class MainActivity extends AppCompatActivity {
         return caps != null && caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
     }
 
-    private void wireBottomNav(int index, String sectionId) {
-        navTabs[index].setOnClickListener(v -> {
-            activeNavTabIndex = index;
-            syncNavTabs();
-            if (sectionId == null) {
-                webView.evaluateJavascript("window.scrollTo({ top: 0, behavior: 'smooth' });", null);
-            } else {
-                String js = "var el = document.getElementById('" + sectionId + "'); if (el) { el.scrollIntoView({ behavior: 'smooth' }); }";
-                webView.evaluateJavascript(js, null);
-            }
-        });
-    }
-
     private void syncNavTabs() {
         int accent = ContextCompat.getColor(this, darkHudEnabled ? R.color.wc_dark_accent : R.color.wc_accent);
         int text = ContextCompat.getColor(this, darkHudEnabled ? R.color.wc_dark_text : R.color.wc_text);
@@ -514,6 +639,61 @@ public class MainActivity extends AppCompatActivity {
         int pillBg = darkHudEnabled ? R.drawable.liquid_glass_dark_pill : R.drawable.liquid_glass_pill;
         int cardBg = darkHudEnabled ? R.drawable.liquid_glass_dark_card : R.drawable.liquid_glass_card;
         int idleChipBg = darkHudEnabled ? R.drawable.liquid_glass_dark_chip_idle : R.drawable.liquid_glass_chip_idle;
+        int screenBg = darkHudEnabled ? R.drawable.liquid_glass_dark_bg : R.drawable.liquid_glass_bg;
+
+        homeScreenOverlay.setBackgroundResource(screenBg);
+        offlineOverlay.setBackgroundResource(screenBg);
+
+        homeHeroCard.setBackgroundResource(cardBg);
+        homeTileApps.setBackgroundResource(cardBg);
+        homeTileEstimate.setBackgroundResource(cardBg);
+        homeTileSaved.setBackgroundResource(cardBg);
+        homeTileProjects.setBackgroundResource(cardBg);
+        homeControlsCard.setBackgroundResource(cardBg);
+        homeSocialCard.setBackgroundResource(cardBg);
+        offlineCard.setBackgroundResource(cardBg);
+
+        homeOwnerName.setTextColor(textCol);
+        homeOwnerRole.setTextColor(mutedCol);
+        homeHeroDesc.setTextColor(mutedCol);
+        homeWaBtn.setTextColor(accentCol);
+        homeCallBtn.setBackgroundResource(idleChipBg);
+        homeCallBtn.setTextColor(textCol);
+        homeMailBtn.setBackgroundResource(idleChipBg);
+        homeMailBtn.setTextColor(textCol);
+
+        homeTileAppsTag.setTextColor(accentCol);
+        homeTileAppsTitle.setTextColor(textCol);
+        homeTileAppsDesc.setTextColor(mutedCol);
+        homeTileEstimateTag.setTextColor(accentCol);
+        homeTileEstimateTitle.setTextColor(textCol);
+        homeTileEstimateDesc.setTextColor(mutedCol);
+        homeTileSavedTag.setTextColor(accentCol);
+        homeTileSavedTitle.setTextColor(textCol);
+        homeTileSavedDesc.setTextColor(mutedCol);
+        homeTileProjectsTag.setTextColor(accentCol);
+        homeTileProjectsTitle.setTextColor(textCol);
+        homeTileProjectsDesc.setTextColor(mutedCol);
+
+        homeDisplayCardTitle.setTextColor(textCol);
+        homeCustomizeBtn.setTextColor(accentCol);
+        updatePresetChip(homeScale75Btn, zoomPct <= 80, idleChipBg, textCol, accentCol);
+        updatePresetChip(homeScale90Btn, zoomPct > 80 && zoomPct <= 95, idleChipBg, textCol, accentCol);
+        updatePresetChip(homeNightToggleBtn, nightEyeEnabled, idleChipBg, textCol, accentCol);
+        updatePresetChip(homeDarkGlassBtn, darkHudEnabled, idleChipBg, textCol, accentCol);
+
+        homeSocialTitle.setTextColor(textCol);
+        homeGhBtn.setBackgroundResource(idleChipBg);
+        homeGhBtn.setTextColor(textCol);
+        homeIgBtn.setBackgroundResource(idleChipBg);
+        homeIgBtn.setTextColor(textCol);
+        homeFbBtn.setBackgroundResource(idleChipBg);
+        homeFbBtn.setTextColor(textCol);
+        homeSnapBtn.setBackgroundResource(idleChipBg);
+        homeSnapBtn.setTextColor(textCol);
+
+        offlineTitleText.setTextColor(textCol);
+        offlineDescText.setTextColor(mutedCol);
 
         topGlassBar.setBackgroundResource(pillBg);
         bottomGlassBar.setBackgroundResource(pillBg);
@@ -654,8 +834,12 @@ public class MainActivity extends AppCompatActivity {
             public void handleOnBackPressed() {
                 if (displaySheetOverlay.getVisibility() == View.VISIBLE) {
                     displaySheetOverlay.setVisibility(View.GONE);
-                } else if (webView.canGoBack()) {
-                    webView.goBack();
+                } else if (!showingHomeScreen) {
+                    if (webView.canGoBack()) {
+                        webView.goBack();
+                    } else {
+                        showHomeScreen();
+                    }
                 } else {
                     finish();
                 }

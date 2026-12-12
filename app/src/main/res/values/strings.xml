@@ -3,6 +3,7 @@
     <string name="app_name">Krushna Portfolio</string>
     <string name="app_short">Krushna</string>
     <string name="app_subtitle">App &amp; Web Developer</string>
+    <string name="owner_full_name">Krushna Narayan Gujar Patil</string>
     <string name="offline_title">No Internet Connection</string>
     <string name="offline_desc">Please check your mobile data or Wi-Fi and tap Retry to load Krushna Portfolio.</string>
     <string name="retry">Retry</string>
